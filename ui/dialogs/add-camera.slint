@@ -1,0 +1,64 @@
+import { Button, LineEdit } from "std-widgets.slint";
+
+export component AddCameraWindow inherits Window {
+    title: "Add Camera";
+    width: 400px;
+    height: 260px;
+    background: #1c2028;
+
+    in-out property <string> camera-name: "";
+    in-out property <string> camera-room: "";
+
+    callback save-camera(string, string);
+    callback cancel();
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+
+        Text {
+            text: "Add Camera";
+            color: #e5eaf0;
+            font-size: 22px;
+        }
+
+        Text {
+            text: "Camera Name";
+            color: #aab5c2;
+        }
+
+        LineEdit {
+            text <=> root.camera-name;
+            placeholder-text: "Camera name";
+        }
+
+        Text {
+            text: "Room";
+            color: #aab5c2;
+        }
+
+        LineEdit {
+            text <=> root.camera-room;
+            placeholder-text: "Room";
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Button {
+                text: "Cancel";
+                clicked => { root.cancel(); }
+            }
+
+            Button {
+                text: "Save Camera";
+                clicked => {
+                    root.save-camera(
+                        root.camera-name,
+                        root.camera-room
+                    );
+                }
+            }
+        }
+    }
+}

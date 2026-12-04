@@ -1,0 +1,36 @@
+export component CameraFeedView inherits Rectangle {
+    in property <string> camera-name;
+    in property <string> camera-room;
+
+    background: #15191f;
+    border-width: 1px;
+    border-color: #3b4654;
+    border-radius: 6px;
+    clip: true;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: min(parent.height, 110px);
+        background: @linear-gradient(
+            180deg,
+            #000000dd 0%,
+            #00000099 35%,
+            #00000000 100%
+        );
+
+        Text {
+            x: 12px;
+            y: 10px;
+            width: parent.width - 24px;
+            height: parent.height - 20px;
+            text: root.camera-name;
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 700;
+            wrap: word-wrap;
+            vertical-alignment: top;
+        }
+    }
+}

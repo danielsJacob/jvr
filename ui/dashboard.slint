@@ -1,0 +1,210 @@
+import { CameraFeedView } from "./components/camera-feed.slint";
+import { Palette } from "std-widgets.slint";
+
+export struct CameraFeed {
+    name: string,
+    room: string,
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+}
+
+export { AddCameraWindow } from "./dialogs/add-camera.slint";
+
+export component AppWindow inherits Window {
+    init => { Palette.color-scheme = ColorScheme.dark; }
+    title: "JVR";
+    icon: @image-url("../assets/icons/icon-48.png");
+    background: #1c2028;
+    min-width: 1000px;
+    min-height: 700px;
+    // maximized: true;
+
+    in-out property <bool> show-grid: true;
+    in-out property <[CameraFeed]> feeds: [];
+    in-out property <length> pan-x: 0px;
+    in-out property <length> pan-y: 0px;
+    in-out property <float> zoom: 1.0;
+
+    private property <float> grid-step-multiplier:
+        max(1, Math.ceil(8px / (40px * zoom)));
+    private property <length> desired-spacing:
+        40px * zoom * root.grid-step-multiplier;
+    private property <float> columns:
+        max(1, Math.round(root.width / root.desired-spacing));
+    private property <float> rows:
+        max(1, Math.round(root.height / root.desired-spacing));
+    private property <length> spacing-x: root.width / root.columns;
+    private property <length> spacing-y: root.height / root.rows;
+
+    callback add-camera();
+
+    MenuBar {
+        Menu {
+            title: "File";
+            MenuItem { title: "New Workspace"; shortcut: @keys(Control + N); enabled: false; }
+            MenuItem { title: "Open Workspace..."; shortcut: @keys(Control + O); enabled: false; }
+            Menu {
+                title: "Open Recent";
+                MenuItem { title: "Home Surveillance"; enabled: false; }
+                MenuItem { title: "Office"; enabled: false; }
+                MenuItem { title: "Warehouse"; enabled: false; }
+            }
+            MenuSeparator { }
+            Menu {
+                title: "Workspaces";
+                MenuItem { title: "Manage Workspaces..."; enabled: false; }
+                MenuSeparator { }
+                MenuItem { title: "Home Surveillance"; enabled: false; }
+                MenuItem { title: "Office"; enabled: false; }
+                MenuItem { title: "Warehouse"; enabled: false; }
+                MenuSeparator { }
+                MenuItem { title: "Create Workspace..."; enabled: false; }
+            }
+            MenuSeparator { }
+            MenuItem { title: "Save Workspace"; shortcut: @keys(Control + S); enabled: false; }
+            MenuItem { title: "Save As..."; enabled: false; }
+            MenuSeparator { }
+            MenuItem { title: "Settings"; enabled: false; }
+            MenuItem { title: "Exit"; enabled: false; }
+        }
+
+        Menu {
+            title: "Edit";
+            MenuItem { title: "Undo"; shortcut: @keys(Control + Z); enabled: false; }
+            MenuItem { title: "Redo"; shortcut: @keys(Control + Shift + Z); enabled: false; }
+        }
+
+        Menu {
+            title: "View";
+            MenuItem {
+                title: "Zoom In";
+                activated => { root.zoom = min(2.0, root.zoom < 0.25 ? root.zoom * 1.25 : Math.round(root.zoom * 20 + 1) / 20); }
+            }
+            MenuItem {
+                title: "Zoom Out";
+                activated => { root.zoom = max(0.000001, root.zoom < 0.25 ? root.zoom / 1.25 : Math.round(root.zoom * 20 - 1) / 20); }
+            }
+            MenuItem {
+                title: "Reset View";
+                activated => { root.zoom = 1.0; root.pan-x = 0px; root.pan-y = 0px; }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: "Show Grid";
+                checkable: true;
+                checked: root.show-grid;
+                activated => { root.show-grid = !root.show-grid; }
+            }
+            MenuItem { title: "Fit to View"; enabled: false; }
+        }
+
+        Menu {
+            title: "Tools";
+            MenuItem { title: "Add Camera"; activated => { root.add-camera(); } }
+            MenuItem { title: "Lock Layout"; enabled: false; }
+        }
+
+        Menu { title: "Window"; }
+        Menu { title: "Help"; }
+    }
+
+    grid := Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: #1c2028;
+        clip: true;
+
+        for i in Math.ceil(root.width / root.spacing-x) + 2: Rectangle {
+            x: Math.mod(root.pan-x, root.spacing-x) + (i - 1) * root.spacing-x;
+            width: 1px;
+            height: root.height;
+            background: #353c49;
+            visible: root.show-grid;
+        }
+
+        for i in Math.ceil(root.height / root.spacing-y) + 2: Rectangle {
+            y: Math.mod(root.pan-y, root.spacing-y) + (i - 1) * root.spacing-y;
+            width: root.width;
+            height: 1px;
+            background: #353c49;
+            visible: root.show-grid;
+        }
+
+        touch := TouchArea {
+            width: parent.width;
+            height: parent.height;
+
+            property <length> start-pan-x;
+            property <length> start-pan-y;
+            property <length> drag-start-x;
+            property <length> drag-start-y;
+            property <bool> middle-button-pressed: false;
+
+            mouse-cursor: self.middle-button-pressed
+                ? MouseCursor.grabbing
+                : MouseCursor.default;
+
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.middle) {
+                    if (event.kind == PointerEventKind.down) {
+                        self.middle-button-pressed = true;
+                        self.start-pan-x = root.pan-x;
+                        self.start-pan-y = root.pan-y;
+                        self.drag-start-x = self.mouse-x;
+                        self.drag-start-y = self.mouse-y;
+                    } else if (event.kind == PointerEventKind.up
+                        || event.kind == PointerEventKind.cancel) {
+                        self.middle-button-pressed = false;
+                    }
+                }
+            }
+
+            moved => {
+                if (self.middle-button-pressed) {
+                    root.pan-x = self.start-pan-x + self.mouse-x - self.drag-start-x;
+                    root.pan-y = self.start-pan-y + self.mouse-y - self.drag-start-y;
+                }
+            }
+
+            scroll-event(event) => {
+                if (event.delta-y > 0px) {
+                    let next-zoom = min(
+                        2.0,
+                        root.zoom < 0.25
+                            ? root.zoom * 1.25
+                            : Math.round(root.zoom * 20 + 1) / 20
+                    );
+                    root.pan-x = self.mouse-x
+                        - (self.mouse-x - root.pan-x) * next-zoom / root.zoom;
+                    root.pan-y = self.mouse-y
+                        - (self.mouse-y - root.pan-y) * next-zoom / root.zoom;
+                    root.zoom = next-zoom;
+                } else if (event.delta-y < 0px) {
+                    let next-zoom = max(
+                        0.000001,
+                        root.zoom < 0.25
+                            ? root.zoom / 1.25
+                            : Math.round(root.zoom * 20 - 1) / 20
+                    );
+                    root.pan-x = self.mouse-x
+                        - (self.mouse-x - root.pan-x) * next-zoom / root.zoom;
+                    root.pan-y = self.mouse-y
+                        - (self.mouse-y - root.pan-y) * next-zoom / root.zoom;
+                    root.zoom = next-zoom;
+                }
+                accept
+            }
+        }
+
+        for feed[i] in root.feeds: CameraFeedView {
+            x: root.pan-x + feed.x * root.zoom * 1px;
+            y: root.pan-y + feed.y * root.zoom * 1px;
+            width: feed.width * root.zoom * 1px;
+            height: feed.height * root.zoom * 1px;
+            camera-name: feed.name;
+            camera-room: feed.room;
+        }
+    }
+}
