@@ -4,6 +4,9 @@ use anyhow::Result;
 use slint::{ComponentHandle, Model, ModelRc, PhysicalPosition, VecModel};
 use std::rc::Rc;
 
+mod util;
+use util::center_window::center_window;
+
 slint::include_modules!();
 
 const GRID_SIZE: f32 = 40.0;
@@ -17,9 +20,29 @@ fn main() -> Result<()> {
         .select()?;
 
     let app = AppWindow::new()?;
+    let welcome = StartWindow::new()?;
     let dialog = AddCameraWindow::new()?;
     let feeds = Rc::new(VecModel::<CameraFeed>::default());
     app.set_feeds(ModelRc::from(Rc::clone(&feeds)));
+
+    {
+        let app_weak = app.as_weak();
+        let welcome_weak = welcome.as_weak();
+        welcome.on_new_workspace(move || {
+            if let Some(app) = app_weak.upgrade()
+                && let Err(error) = app.show()
+            {
+                eprintln!("Could not open workspace: {error}");
+                return;
+            }
+
+            if let Some(welcome) = welcome_weak.upgrade()
+                && let Err(error) = welcome.hide()
+            {
+                eprintln!("Could not close welcome screen: {error}");
+            }
+        });
+    }
 
     {
         let dialog_weak = dialog.as_weak();
@@ -48,11 +71,10 @@ fn main() -> Result<()> {
     }
 
     {
-
         // a mess but straight forward | saving camera
         let feeds = Rc::clone(&feeds);
         let dialog_weak = dialog.as_weak();
-        
+
         dialog.on_save_camera(move |name, room| {
             let index = feeds.row_count();
             let offset = (index % 5) as f32 * GRID_SIZE;
@@ -85,6 +107,7 @@ fn main() -> Result<()> {
         });
     }
 
-    app.run()?;
+    center_window(welcome.window());
+    welcome.run()?;
     Ok(())
 }

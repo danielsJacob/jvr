@@ -1,0 +1,111 @@
+export component SortDropdown inherits Rectangle {
+    in property <[string]> items: [
+        "Last accessed",
+        "Name",
+        "Date created"
+    ];
+
+    in-out property <int> current-index: 0;
+
+    out property <string> current-text:
+        root.items[root.current-index];
+
+    callback selected(int);
+
+    width: 92px;
+    height: 30px;
+    border-radius: 4px;
+
+    background: trigger.has-hover
+        ? #ffffff12
+        : transparent;
+
+    HorizontalLayout {
+        padding-right: 4px;
+        spacing: 5px;
+        alignment: end;
+        cross-axis-alignment: center;
+
+        Text {
+            text: root.current-text;
+            color: #a6adb9;
+            font-size: 12px;
+            vertical-alignment: center;
+            font-weight: 500;
+        }
+
+        //dropdown arrow svg
+        Path {
+            width: 10px;
+            height: 6px;
+
+            viewbox-width: 10;
+            viewbox-height: 6;
+
+            stroke: #a6adb9;
+            stroke-width: 1.3px;
+
+            commands: "M 1 1 L 5 5 L 9 1";
+        }
+    }
+
+    trigger := TouchArea {
+        mouse-cursor: pointer;
+
+        clicked => {
+            menu.show();
+        }
+    }
+
+    menu := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+
+        width: 128px;
+        height: root.items.length * 30px + 8px;
+
+        close-policy: close-on-click-outside;
+
+        Rectangle {
+            background: #292f39;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: #404752;
+
+            VerticalLayout {
+                padding: 4px;
+                spacing: 0px;
+
+                for item[index] in root.items: Rectangle {
+                    height: 30px;
+                    border-radius: 4px;
+
+                    background: option.has-hover
+                        ? #414956
+                        : root.current-index == index
+                            ? #353d49
+                            : transparent;
+
+                    Text {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        text: item;
+                        font-size: 12px;
+                        color: #e2e5eb;
+                        vertical-alignment: center;
+                    }
+
+                    option := TouchArea {
+                        mouse-cursor: pointer;
+
+                        clicked => {
+                            root.current-index = index;
+                            root.selected(index);
+                            menu.close();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

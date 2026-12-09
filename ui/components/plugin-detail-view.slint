@@ -1,0 +1,89 @@
+import { Button, HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { Breadcrumb } from "../components/breadcrumb.slint";
+
+export component PluginDetailView inherits Rectangle {
+    in property <string> plugin_name;
+    in property <image> thumbnail;
+    in property <string> description;
+    in property <string> publisher;
+    in property <string> version;
+    in property <string> category;
+    callback back();
+    callback install_requested();
+
+    VerticalBox {
+        padding: 16px;
+        spacing: 14px;
+
+        HorizontalBox {
+            height: 40px;
+            padding: 0px;
+            alignment: start;
+            cross-axis-alignment: center;
+
+            Breadcrumb {
+                parent_label: "Plugins";
+                current_label: root.plugin_name;
+                parent_clicked => { root.back(); }
+            }
+        }
+
+        HorizontalBox {
+            height: 104px;
+            padding: 0px;
+            spacing: 16px;
+            alignment: start;
+            cross-axis-alignment: center;
+
+            Image {
+                source: root.thumbnail;
+                width: 88px;
+                height: 88px;
+            }
+
+            VerticalBox {
+                spacing: 4px;
+                width: 414px;
+
+                Text {
+                    text: root.plugin_name;
+                    font-size: 22px;
+                    font-weight: 700;
+                }
+
+                Text {
+                    text: "Publisher: " + root.publisher;
+                    color: #788392;
+                    font-size: 12px;
+                }
+
+                Text {
+                    text: "Version: " + root.version + "    Category: " + root.category;
+                    color: #788392;
+                    font-size: 12px;
+                }
+            }
+
+            Button {
+                text: "Install";
+                width: 84px;
+                height: 32px;
+                clicked => { root.install_requested(); }
+            }
+        }
+
+        Text {
+            text: "Description";
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        Text {
+            text: root.description;
+            color: #788392;
+            wrap: word-wrap;
+            vertical-stretch: 1;
+            vertical-alignment: top;
+        }
+    }
+}

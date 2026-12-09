@@ -1,0 +1,527 @@
+import {
+    HorizontalBox,
+    VerticalBox,
+    Button,
+} from "std-widgets.slint";
+import { SortDropdown } from "../components/sort-dropdown.slint";
+import {
+    WorkspaceActionButton,
+} from "../components/workspace-action-button.slint";
+import { SidebarTab } from "../components/sidebar-tab.slint";
+import { SettingsCategoryRow } from "../components/settings-category-row.slint";
+import { Breadcrumb } from "../components/breadcrumb.slint";
+import { IconButton } from "../components/icon-button.slint";
+import { PluginListItem } from "../components/plugin-list-item.slint";
+import { PluginDetailView } from "../components/plugin-detail-view.slint";
+import { PluginSearchField } from "../components/plugin-search-field.slint";
+
+export component StartWindow inherits Window {
+    width: 800px;
+    height: 500px;
+
+    in-out property <string> search_query: "";
+    in-out property <string> current-tab: "Recent";
+    in-out property <string> settings-section: "";
+    in-out property <string> selected-plugin: "";
+    in-out property <string> plugin-search: "";
+    in-out property <bool> is-grid-view: true;
+    callback sumbitted_search(string);
+    callback new_workspace();
+    callback install_plugin(string);
+
+    pure function matches_plugin(plugin_name: string, plugin_description: string) -> bool {
+        root.plugin-search.is-empty
+            || plugin_name.to-lowercase().replace-all(root.plugin-search.to-lowercase(), "").character-count < plugin_name.character-count
+            || plugin_description.to-lowercase().replace-all(root.plugin-search.to-lowercase(), "").character-count < plugin_description.character-count
+    }
+
+    //VerticalBox {
+        //spacing: 0px;
+        //padding: 0px;
+//
+        //// Title bar
+        //Rectangle {
+        //    height: 30px;
+        //    background: #1c2028;
+//
+        //    HorizontalBox {
+        //        spacing: 0px;
+        //        padding: 0px;
+        //        alignment: end;
+//
+        //        // X Button
+        //        Button {
+        //            text: "X";
+        //            width: 30px;
+        //            height: 30px;
+//
+        //            clicked => {
+        //                root.close();
+        //            }
+        //        }
+        //    }
+        //}
+
+        HorizontalBox {
+        spacing: 0px;
+        padding: 0px;
+
+        // Side Panel Menu
+            Rectangle {
+            background: blue;
+            width: 150px;
+
+            VerticalBox {
+                width: parent.width;
+                spacing: 0px;
+                padding: 0px;
+
+                HorizontalBox {
+                    height: 34px;
+                    padding-left: 8px;
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+
+                    Image {
+                        source: @image-url("../../assets/icons/placeholder.png");
+                        width: 24px;
+                        height: 24px;
+                    }
+
+                    Text {
+                        text: "JVR";
+                        font-size: 18px;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    height: 4px;
+                    background: transparent;
+                }
+
+                SidebarTab {
+                    label: "Recent";
+                    selected: root.current-tab == "Recent";
+                    show-icon: true;
+                    activated => { root.current-tab = "Recent"; }
+                }
+
+                SidebarTab {
+                    label: "Plugins";
+                    selected: root.current-tab == "Plugins";
+                    show-icon: true;
+                    activated => {
+                        root.current-tab = "Plugins";
+                        root.selected-plugin = "";
+                        root.plugin-search = "";
+                    }
+                }
+
+                SidebarTab {
+                    label: "Settings";
+                    selected: root.current-tab == "Settings";
+                    show-icon: true;
+                    activated => {
+                        root.current-tab = "Settings";
+                        root.settings-section = "";
+                    }
+                }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: transparent;
+                }
+
+                HorizontalBox {
+                    height: 34px;
+                    padding-left: 12px;
+                    padding-bottom: 10px;
+
+                    Text {
+                        text: "Version 0.1.0";
+                        color: grey;
+                        font-size: 10px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        // Main SideWindow
+        Rectangle {
+            width: parent.width - 150px;
+
+            VerticalBox {
+                spacing: 0px;
+                padding: 0px;
+
+                if root.current-tab == "Recent": VerticalBox {
+                    spacing: 0px;
+                    padding: 0px;
+                    vertical-stretch: 1;
+
+                    // Quick Workspace Actions Buttons
+                    Rectangle {
+                        background: green;
+                        height: 90px;
+
+                        VerticalBox {
+                            spacing: 2px;
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            padding-top: 4px;
+                            padding-bottom: 4px;
+                            alignment: center;
+
+                            Text {
+                                text: "Get Started";
+                                font-size: 10px;
+                            }
+
+                            HorizontalBox {
+                                spacing: 8px;
+                                padding: 0px;
+                                alignment: start;
+                                cross-axis-alignment: center;
+
+                                WorkspaceActionButton {
+                                    label: "New Workspace";
+                                    clicked => { root.new-workspace(); }
+                                }
+
+                                WorkspaceActionButton {
+                                    label: "Open Workspace";
+                                }
+                            }
+                        }
+                    }
+
+                    // Information + Search Bar
+                    Rectangle {
+                        background: yellow;
+                        height: 70px;
+
+                        HorizontalBox {
+                            spacing: 8px;
+                            padding-left: 10px;
+                            padding-right: 10px;
+
+                            VerticalBox {
+                                spacing: 0px;
+                                padding: 0px;
+                                alignment: center;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: "Recent";
+                                    color: blue;
+                                }
+
+                                Rectangle {
+                                    height: 30px;
+                                    width: 250px;
+                                    border-radius: 5px;
+                                    border-width: 1px;
+                                    border-color: input.has-focus ? #2563eb : #9ca3af;
+                                    background: white;
+
+                                    HorizontalBox {
+                                        padding-left: 8px;
+                                        padding-right: 8px;
+                                        spacing: 8px;
+                                        cross-axis-alignment: center;
+
+                                        Image {
+                                            source: @image-url("../../assets/icons/placeholder.png");
+                                            width: 14px;
+                                            height: 14px;
+                                        }
+
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+                                            height: 100%;
+                                            background: transparent;
+
+                                            input := TextInput {
+                                                width: 100%;
+                                                height: 100%;
+                                            }
+
+                                            if input.text == "": Text {
+                                                text: "Search workspaces";
+                                                color: #9ca3af;
+                                                width: 100%;
+                                                height: 100%;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            HorizontalBox {
+                                spacing: 4px;
+                                padding: 0px;
+                                alignment: end;
+                                cross-axis-alignment: center;
+
+                                SortDropdown {
+                                    width: 92px;
+                                    height: 30px;
+
+                                    items: [
+                                        "Last accessed",
+                                        "Name",
+                                        "Date created",
+                                    ];
+
+                                    selected(index) => {
+                                        debug("Sort selected:", index);
+                                    }
+                                }
+
+                                Button {
+                                    icon: @image-url("../../assets/icons/placeholder.png");
+                                    colorize-icon: false;
+                                    icon-size: 24px;
+                                    clicked => {
+                                        root.is-grid-view = true;
+                                    }
+                                }
+
+                                Button {
+                                    icon: @image-url("../../assets/icons/placeholder.png");
+                                    colorize-icon: false;
+                                    icon-size: 24px;
+                                    clicked => {
+                                        root.is-grid-view = false;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalBox {
+                        spacing: 0px;
+                        padding: 0px;
+                        vertical-stretch: 1;
+
+                        if !root.is-grid-view: HorizontalBox {
+                            height: 22px;
+                            spacing: 0px;
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            cross-axis-alignment: center;
+
+                            Text {
+                                text: "Preview";
+                                color: #788392;
+                                font-size: 11px;
+                                width: 70px;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: "Name";
+                                color: #788392;
+                                font-size: 11px;
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: "Last Accessed";
+                                color: #788392;
+                                font-size: 11px;
+                                width: 100px;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle {
+                            background: pink;
+                            vertical-stretch: 1;
+                        }
+                    }
+                }
+
+                if root.current-tab == "Plugins": VerticalBox {
+                    spacing: 0px;
+                    padding: 0px;
+                    vertical-stretch: 1;
+
+                    if root.selected-plugin == "": VerticalBox {
+                        spacing: 10px;
+                        padding: 16px;
+                        alignment: start;
+                        vertical-stretch: 1;
+
+                        Text {
+                            text: "Plugins";
+                            font-size: 22px;
+                            font-weight: 700;
+                        }
+
+                        PluginSearchField {
+                            search_text <=> root.plugin-search;
+                        }
+
+                        VerticalBox {
+                            spacing: 6px;
+                            alignment: start;
+                            vertical-stretch: 1;
+
+                            if root.matches_plugin("Cross-Tracking", "Track the same object across multiple cameras"): PluginListItem {
+                                plugin_name: "Cross-Tracking";
+                                description: "Track the same object across multiple cameras";
+                                thumbnail: @image-url("../../assets/icons/placeholder.png");
+                                open_requested => { root.selected-plugin = "Cross-Tracking"; }
+                                install_requested => { root.install_plugin("Cross-Tracking"); }
+                            }
+
+                            if root.matches_plugin("Behavioral Analysis", "Detect falls and fights"): PluginListItem {
+                                plugin_name: "Behavioral Analysis";
+                                description: "Detect falls and fights";
+                                thumbnail: @image-url("../../assets/icons/placeholder.png");
+                                open_requested => { root.selected-plugin = "Behavioral Analysis"; }
+                                install_requested => { root.install_plugin("Behavioral Analysis"); }
+                            }
+
+                            if root.matches_plugin("Barcode Intelligence", "Detect and read barcodes from camera feeds"): PluginListItem {
+                                plugin_name: "Barcode Intelligence";
+                                description: "Detect and read barcodes from camera feeds";
+                                thumbnail: @image-url("../../assets/icons/placeholder.png");
+                                open_requested => { root.selected-plugin = "Barcode Intelligence"; }
+                                install_requested => { root.install_plugin("Barcode Intelligence"); }
+                            }
+
+                            if !root.matches_plugin("Cross-Tracking", "Track the same object across multiple cameras")
+                                && !root.matches_plugin("Behavioral Analysis", "Detect falls and fights")
+                                && !root.matches_plugin("Barcode Intelligence", "Detect and read barcodes from camera feeds"): Text {
+                                text: "No plugins found";
+                                color: #788392;
+                            }
+                        }
+                    }
+
+                    if root.selected-plugin != "": PluginDetailView {
+                        vertical-stretch: 1;
+                        plugin_name: root.selected-plugin;
+                        thumbnail: @image-url("../../assets/icons/placeholder.png");
+                        description: root.selected-plugin == "Cross-Tracking"
+                            ? "Track the same object across multiple cameras"
+                            : root.selected-plugin == "Behavioral Analysis"
+                            ? "Detect falls and fights, including people who may need assistance"
+                            : "Detect and read barcodes from camera feeds";
+                        publisher: "JVR sample catalog";
+                        version: "0.1.0";
+                        category: "Video Intelligence";
+                        back => { root.selected-plugin = ""; }
+                        install_requested => { root.install_plugin(root.selected-plugin); }
+                    }
+                }
+
+                if root.current-tab == "Settings": VerticalBox {
+                    spacing: 10px;
+                    padding: 16px;
+                    vertical-stretch: 1;
+
+                    if root.settings-section == "": VerticalBox {
+                        spacing: 10px;
+
+                        Text {
+                            text: "Settings";
+                            font-size: 22px;
+                            font-weight: 700;
+                        }
+
+                        VerticalBox {
+                            spacing: 6px;
+                            vertical-stretch: 1;
+
+                            SettingsCategoryRow {
+                                title: "General";
+                                description: "Startup behavior and application preferences";
+                                activated => { root.settings-section = "General"; }
+                            }
+
+                            SettingsCategoryRow {
+                                title: "Appearance";
+                                description: "Interface theme, scaling and display";
+                                activated => { root.settings-section = "Appearance"; }
+                            }
+
+                            SettingsCategoryRow {
+                                title: "Workspace";
+                                description: "Default canvas and workspace behavior";
+                                activated => { root.settings-section = "Workspace"; }
+                            }
+
+                            SettingsCategoryRow {
+                                title: "Connections";
+                                description: "Figma servers and authentication";
+                                activated => { root.settings-section = "Connections"; }
+                            }
+
+                            SettingsCategoryRow {
+                                title: "Performance";
+                                description: "Video decoding and resource usage";
+                                activated => { root.settings-section = "Performance"; }
+                            }
+
+                            SettingsCategoryRow {
+                                title: "Storage";
+                                description: "Recording storage and local cache";
+                                activated => { root.settings-section = "Storage"; }
+                            }
+
+                            SettingsCategoryRow {
+                                title: "Keyboard Shortcuts";
+                                description: "Application and canvas commands";
+                                activated => { root.settings-section = "Keyboard Shortcuts"; }
+                            }
+
+                            SettingsCategoryRow {
+                                title: "About";
+                                description: "JVR version and application information";
+                                activated => { root.settings-section = "About"; }
+                            }
+                        }
+                    }
+
+                    if root.settings-section != "": VerticalBox {
+                        spacing: 10px;
+
+                        HorizontalBox {
+                            height: 40px;
+                            padding: 0px;
+                            spacing: 8px;
+                            alignment: start;
+                            cross-axis-alignment: center;
+
+                            IconButton {
+                                icon: @image-url("../../assets/icons/placeholder.png");
+                                clicked => { root.settings-section = ""; }
+                            }
+
+                            Breadcrumb {
+                                parent_label: "Settings";
+                                current_label: root.settings-section;
+                                parent_clicked => { root.settings-section = ""; }
+                            }
+                        }
+
+                        Rectangle {
+                            vertical-stretch: 1;
+                            background: transparent;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+//} closes the custom X button if this exist

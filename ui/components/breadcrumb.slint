@@ -1,0 +1,51 @@
+import { HorizontalBox } from "std-widgets.slint";
+
+export component Breadcrumb inherits Rectangle {
+    in property <string> parent_label;
+    in property <string> current_label;
+    callback parent_clicked();
+
+    width: breadcrumb_content.preferred-width;
+    height: 36px;
+    border-radius: 8px;
+    background: #f3f4f6;
+
+    breadcrumb_content := HorizontalBox {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 8px;
+        alignment: start;
+        cross-axis-alignment: center;
+
+        parent_crumb := Rectangle {
+            width: parent_text.preferred-width;
+            height: 24px;
+            background: transparent;
+
+            parent_text := Text {
+                text: root.parent_label;
+                color: parent_hover.has-hover ? #2563eb : #6b7280;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+
+            parent_hover := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.parent_clicked(); }
+            }
+        }
+
+        Text {
+            text: ">";
+            color: #9ca3af;
+            font-size: 12px;
+        }
+
+        Text {
+            text: root.current_label;
+            color: #6b7280;
+            font-size: 12px;
+            font-weight: 500;
+        }
+    }
+}

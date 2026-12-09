@@ -1,0 +1,54 @@
+import { Button, HorizontalBox, VerticalBox } from "std-widgets.slint";
+
+export component PluginListItem inherits Rectangle {
+    in property <string> plugin_name;
+    in property <string> description;
+    in property <image> thumbnail;
+    callback open_requested();
+    callback install_requested();
+
+    height: 68px;
+
+    Button {
+        text: "";
+        width: 100%;
+        height: 100%;
+        clicked => { root.open_requested(); }
+    }
+
+    HorizontalBox {
+        padding: 10px;
+        spacing: 10px;
+        cross-axis-alignment: center;
+
+        Image {
+            source: root.thumbnail;
+            width: 44px;
+            height: 44px;
+        }
+
+        VerticalBox {
+            spacing: 2px;
+            horizontal-stretch: 1;
+
+            Text {
+                text: root.plugin_name;
+                font-size: 14px;
+                font-weight: 600;
+            }
+
+            Text {
+                text: root.description;
+                color: #788392;
+                font-size: 11px;
+            }
+        }
+
+        Button {
+            text: "Install";
+            width: 84px;
+            height: 32px;
+            clicked => { root.install_requested(); }
+        }
+    }
+}

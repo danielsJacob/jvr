@@ -1,0 +1,45 @@
+import { Button, HorizontalBox, VerticalBox } from "std-widgets.slint";
+
+export component SettingsCategoryRow inherits Rectangle {
+    in property <string> title;
+    in property <string> description;
+    callback activated();
+
+    height: 44px;
+
+    Button {
+        text: "";
+        width: 100%;
+        height: 100%;
+        clicked => { root.activated(); }
+    }
+
+    HorizontalBox {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        cross-axis-alignment: center;
+
+        VerticalBox {
+            spacing: 1px;
+            horizontal-stretch: 1;
+
+            Text {
+                text: root.title;
+                font-weight: 600;
+            }
+
+            Text {
+                text: root.description;
+                font-size: 11px;
+                color: #788392;
+            }
+        }
+
+        Text {
+            text: "›";
+            font-size: 18px;
+            color: #788392;
+        }
+    }
+}
